@@ -7,9 +7,6 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: jumping-spiders
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -19,21 +16,31 @@ jobs:
       - uses: gradle/actions/setup-gradle@v3
         with:
           gradle-version: 8.5
+      - name: Abrir o zip do projeto
+        run: |
+          ZIP=$(find . -iname '*.zip' -not -path './.git/*' | sort | tail -1)
+          echo "Zip usado: $ZIP"
+          mkdir -p /tmp/proj
+          unzip -q "$ZIP" -d /tmp/proj
       - name: Build
-        run: gradle build --stacktrace
+        run: |
+          FILE=$(find /tmp/proj -name settings.gradle | head -1)
+          echo "Projeto encontrado em: $FILE"
+          cd "$(dirname "$FILE")"
+          gradle build --stacktrace
       - name: Guardar jar do Fabric
         uses: actions/upload-artifact@v4
         with:
           name: jumping-spiders-fabric
           path: |
-            jumping-spiders/fabric/build/libs/*.jar
-            !jumping-spiders/fabric/build/libs/*-dev*.jar
-            !jumping-spiders/fabric/build/libs/*-sources.jar
+            /tmp/proj/**/fabric/build/libs/*.jar
+            !/tmp/proj/**/fabric/build/libs/*-dev*.jar
+            !/tmp/proj/**/fabric/build/libs/*-sources.jar
       - name: Guardar jar do Forge
         uses: actions/upload-artifact@v4
         with:
           name: jumping-spiders-forge
           path: |
-            jumping-spiders/forge/build/libs/*.jar
-            !jumping-spiders/forge/build/libs/*-dev*.jar
-            !jumping-spiders/forge/build/libs/*-sources.jar
+            /tmp/proj/**/forge/build/libs/*.jar
+            !/tmp/proj/**/forge/build/libs/*-dev*.jar
+            !/tmp/proj/**/forge/build/libs/*-sources.jar
